@@ -2,7 +2,7 @@
 
 This simulator models the average interaction of the shot stream with the geometry exposed to the jet: it does not follow each shot individually, but computes, for every facet of the surface, the mean number of impacts it receives from the shot flux of the jet (a Gaussian distribution of straight shot paths, with up to two rebounds as an option), and deduces the coverage from it assuming impacts placed at random (τ = 1 − e^(−λ)).
 
-Dr Régis Kubler, Arts et Métiers Institute of Technology. Developed with the assistance of Claude Opus 5.5 (Anthropic), November 2026.
+Dr Régis Kubler, Arts et Métiers Institute of Technology. Developed with the assistance of Claude Opus 5.5 (Anthropic), November 2026, in collaboration with Dr J-P Goulmy from Arts et Métiers Institute of Technology.
 
 Online: https://rkubler.github.io/lattice-coverage/
 
