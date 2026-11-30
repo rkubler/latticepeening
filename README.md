@@ -1,5 +1,7 @@
 # Lattice Shot Peening Coverage Simulator
 
+This simulator models the average interaction of the shot stream with the geometry exposed to the jet: it does not follow each shot individually, but computes, for every facet of the surface, the mean number of impacts it receives from the shot flux of the jet (a Gaussian distribution of straight shot paths, with up to two rebounds as an option), and deduces the coverage from it assuming impacts placed at random (τ = 1 − e^(−λ)).
+
 Dr Régis Kubler, Arts et Métiers Institute of Technology. Developed with the assistance of Claude Opus 5.5 (Anthropic), November 2026.
 
 Online: https://rkubler.github.io/lattice-coverage/
@@ -26,3 +28,10 @@ Version 1.1 (26 November 2026): the 3D view no longer depends on WebGL alone (fa
 
 Code: MIT licence. Documentation: CC BY 4.0.
 Version 1.2 (26 November 2026): the structure is embedded in index.html (no separate file to fetch, which failed in some browsers such as Firefox in the claude.ai viewer); a status message is shown on the 3D view while loading or after an error.
+Version 1.3 (26 November 2026): coverage above 100 % (NF L 06-832) for the peened face (mean, min / max, colour map, curve versus rasters), with the base time t_b (98 % of the face dented) and full coverage at 1.25 t_b or t_b.
+Version 1.4 (26 November 2026): option with or without rebounds (up to 1 or 2 rebounds): coefficient of restitution eₙ and tangential velocity kept eₜ, rays traced through the structure (uniform grid), dents scaled by the normal velocity at each new impact.
+Version 1.5 (26 November 2026): xyz triad in the 3D view (X: 0° raster direction, Y: 90°, Z: normal of the peened face), also in the exported PNG.
+Version 1.6 (26 November 2026): sections (cuts) normal to X, Y or Z at any position (z = 0 on the peened face), coloured like the 3D view, with an option to cut the 3D view; exports in PNG and CSV. Buttons pressed while the page recomputes now act after the computation.
+Version 1.7 (26 November 2026): the section can show everything behind the cut in a normal (orthographic) view along the axis of the cut, coloured like the 3D view, with the cut material hatched.
+Version 1.8 (27 November 2026): protected (masked) faces: any of the faces ±X, ±Y and −Z of the box around the part can be masked; the shots that would enter the structure through a masked face are stopped (shown in the 3D view and on the landing map, with the share of shots stopped).
+Version 1.9 (30 November 2026): colour legend under the sections; hovering over a section gives the coverage of the surface cut, or of the surface behind the plane, at that point; the colour legend is drawn under the exported PNG images of the section and of the 3D view.

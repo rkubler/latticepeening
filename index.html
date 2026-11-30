@@ -95,6 +95,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
 #gl{display:block;width:100%}
 .glmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;color:var(--muted);font-size:15px;pointer-events:none}
 .glmsg[hidden]{display:none}
+header.hero .htext p{max-width:none}
 .sw.hatch{background:repeating-linear-gradient(45deg,#c9ced6 0 3px,#5a6470 3px 4px)}
 #cut{cursor:crosshair}
 </style>
@@ -105,7 +106,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
 <div class="htext">
   <p class="byline"><b>Dr Régis Kubler</b>, Arts et Métiers Institute of Technology · Developed with the assistance of Claude Opus 5.5 (Anthropic), November 2026 · <b>Version 1.9 (30 November 2026)</b></p>
   <h1>Lattice Shot Peening Coverage Simulator</h1>
-  <p>A nozzle sweeps one face of an architected structure (lattice) along parallel lines, as on a flat part. The shots travel in straight lines: each one dents the first surface it meets, so the top of the struts is peened, the inside is reached only through the openings, and some surfaces are hidden behind others or parallel to the jet. The page traces the shots through the real geometry (STL file) and gives the coverage on every facet, its distribution with depth, and how the angles of the nozzle change what is reached.</p>
+  <p>A nozzle sweeps one face of an architected structure (lattice) along parallel lines, as on a flat part. The shots travel in straight lines: each one dents the first surface it meets, so the top of the struts is peened, the inside is reached only through the openings, and some surfaces are hidden behind others or parallel to the jet. The page traces the shots through the real geometry (STL file) and gives the coverage on every facet, its distribution with depth, and how the angles of the nozzle change what is reached. This simulator models the average interaction of the shot stream with the geometry exposed to the jet: it does not follow each shot individually, but computes, for every facet of the surface, the mean number of impacts it receives from the shot flux of the jet (a Gaussian distribution of straight shot paths, with up to two rebounds as an option), and deduces the coverage from it assuming impacts placed at random (τ = 1 − e<sup>−λ</sup>).</p>
 </div>
 </header>
 
