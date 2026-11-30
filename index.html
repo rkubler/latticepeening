@@ -104,7 +104,7 @@ header.hero .htext p{max-width:none}
 <div class="wrap">
 <header class="hero">
 <div class="htext">
-  <p class="byline"><b>Dr Régis Kubler</b>, Arts et Métiers Institute of Technology · Developed with the assistance of Claude Opus 5.5 (Anthropic), November 2026 · <b>Version 1.9 (30 November 2026)</b></p>
+  <p class="byline"><b>Dr Régis Kubler</b>, Arts et Métiers Institute of Technology · Developed with the assistance of Claude Opus 5.5 (Anthropic), November 2026 · <b>Version 2.2 (30 November 2026)</b></p>
   <h1>Lattice Shot Peening Coverage Simulator</h1>
   <p>A nozzle sweeps one face of an architected structure (lattice) along parallel lines, as on a flat part. The shots travel in straight lines: each one dents the first surface it meets, so the top of the struts is peened, the inside is reached only through the openings, and some surfaces are hidden behind others or parallel to the jet. The page traces the shots through the real geometry (STL file) and gives the coverage on every facet, its distribution with depth, and how the angles of the nozzle change what is reached. This simulator models the average interaction of the shot stream with the geometry exposed to the jet: it does not follow each shot individually, but computes, for every facet of the surface, the mean number of impacts it receives from the shot flux of the jet (a Gaussian distribution of straight shot paths, with up to two rebounds as an option), and deduces the coverage from it assuming impacts placed at random (τ = 1 − e<sup>−λ</sup>).</p>
 </div>
@@ -120,7 +120,7 @@ header.hero .htext p{max-width:none}
   <label for="speed">Animation speed
     <select id="speed"><option value="0.02">×0.02</option><option value="0.05">×0.05</option><option value="0.1" selected>×0.1</option><option value="0.25">×0.25</option><option value="1">×1</option></select></label>
   <label for="colorBy">Colour shows
-    <select id="colorBy"><option value="cov" selected>coverage τ (%)</option><option value="nf">coverage NF L 06-832 (%, above 100 %)</option><option value="lam">impacts per point λ</option><option value="reach">reached by direct shots / rebounds</option><option value="depth">depth below the peened face</option></select></label>
+    <select id="colorBy"><option value="cov" selected>coverage τ (%)</option><option value="nf">coverage NF L 06-832 (%, above 100 %)</option><option value="lam">impacts per point λ</option><option value="reach">reached by direct shots / rebounds</option><option value="rbcov1">rebounds: coverage by shots after their 1st rebound τR1 (%)</option><option value="rbcov2">rebounds: coverage by shots after their 2nd rebound τR2 (%)</option><option value="rbcov">rebounds: coverage by shots after a 1st or 2nd rebound τR (%)</option><option value="rbshare1">rebounds: share of the impacts after a 1st rebound (%)</option><option value="rbshare2">rebounds: share of the impacts after a 2nd rebound (%)</option><option value="rbshare">rebounds: share of the impacts after a 1st or 2nd rebound (%)</option><option value="depth">depth below the peened face</option></select></label>
 </div>
 
 <div class="grid">
@@ -159,6 +159,7 @@ header.hero .htext p{max-width:none}
       <div class="read"><div class="k">Deepest 1 mm slice with a mean coverage ≥ 50 %</div><div class="v" id="rD50">–</div></div>
       <div class="read"><div class="k">Shots passing through without any impact</div><div class="v" id="rLost">–</div></div>
       <div class="read"><div class="k">Shots stopped by the masks (share of the shots that would hit the part)</div><div class="v" id="rMask">no mask</div></div>
+      <div class="read"><div class="k">Surface impacted by shots that had already rebounded (1st, 2nd rebound)</div><div class="v" id="rRbS" style="font-size:13px;line-height:1.35">no rebounds</div></div>
       <div class="read"><div class="k">Impacts followed by a 1st / 2nd rebound that hits the structure</div><div class="v" id="rRb" style="font-size:15px">–</div></div>
       <div class="read"><div class="k">Mesh: facets / surface area</div><div class="v" id="rMesh" style="font-size:14px">–</div></div>
     </div>
@@ -176,6 +177,7 @@ header.hero .htext p{max-width:none}
   <div class="legend" style="gap:14px;align-items:center">
     <label class="cutsel">Cut normal to <select id="cutAx"><option value="z" selected>Z (horizontal cut, z = 0 on the peened face, z &lt; 0 below)</option><option value="x">X (vertical cut across the 0° direction)</option><option value="y">Y (vertical cut across the 90° direction)</option></select></label>
     <label class="cutsel">at <input type="range" id="cutRg" min="-50" max="0" step="0.1" value="-5" style="width:180px" aria-label="Position of the cut"><input type="number" id="cutNum" step="0.1" value="-5" style="width:80px"> mm</label>
+    <label class="cutsel">Colour of the section <select id="cutMode"><option value="same" selected>as the 3D view</option><option value="rbcov1">rebounds: coverage by shots after their 1st rebound τR1 (%)</option><option value="rbcov2">rebounds: coverage by shots after their 2nd rebound τR2 (%)</option><option value="rbcov">rebounds: coverage by shots after a 1st or 2nd rebound τR (%)</option><option value="rbshare1">rebounds: share of the impacts after a 1st rebound (%)</option><option value="rbshare2">rebounds: share of the impacts after a 2nd rebound (%)</option><option value="rbshare">rebounds: share of the impacts after a 1st or 2nd rebound (%)</option></select></label>
     <label class="cutsel"><input type="checkbox" id="cutBehind" checked> show everything behind the cut (normal view)</label>
     <label class="cutsel"><input type="checkbox" id="cutShow" checked> show the plane in the 3D view</label>
     <label class="cutsel"><input type="checkbox" id="cutClip"> cut the 3D view (remove the part between the plane and the viewer)</label>
@@ -183,6 +185,7 @@ header.hero .htext p{max-width:none}
   <canvas id="cut" aria-label="Section of the structure: material in grey, its outline coloured like the 3D view"></canvas>
   <div id="cutRampBox" class="dlegend"><div class="ramp" id="ramp2"></div><div class="dticks" id="ticks2"></div></div>
   <div class="legend" id="cutLegItems"></div>
+  <p class="note" id="cutStats"></p>
   <p class="note" id="cutHover" aria-live="polite">Hover over the section to read the coverage.</p>
   <p class="note"><span id="cutInfo"></span> Hatched grey: material in the plane of the cut; its outline has the colour of the surface cut. Behind it, the page shows, in a normal (orthographic) view along the axis of the cut, all the surfaces beyond the plane with the colours of the 3D view, the closest in front: looking down for a Z cut, from the +X side for an X cut, from the −Y side for a Y cut (as with “cut the 3D view”). The axes are those of the peened face: X along the 0° rasters, Y along the 90° rasters, Z its normal, with z = 0 on the peened face.</p>
 </section>
@@ -227,7 +230,7 @@ header.hero .htext p{max-width:none}
     <li><span class="t">Straight shot paths and first impact</span><span class="val" id="c3">–</span><span class="f">Every shot travels parallel to the nozzle axis a = (sin θ, cos θ sin ψ, cos θ cos ψ). The page projects all the facets along a on the plane of the face and keeps, for every pixel of that plane, the facet met first (depth buffer). A facet seen at an angle receives the shots of its projected area.</span></li>
     <li><span class="t">Impacts per point on a facet</span><span class="val" id="c4">–</span><span class="f">λ = Σ (shots per mm² of the plane) × (visible projected area / facet area) × a₀·f(γ), with cos γ = n·a the local angle of incidence and f = cos γ or cos²γ. Facets that face away from the jet or are hidden get nothing.</span></li>
     <li><span class="t">Coverage of a facet</span><span class="val" id="c5">–</span><span class="f">τ = 1 − e^(−λ): random impacts (Poisson) on each facet; the statistics are weighted by the facet areas.</span></li>
-    <li><span class="t">Rebounds (option)</span><span class="val" id="c7">–</span><span class="f">After an impact on a facet of normal n, the shot leaves with v′ = eₜ·v<sub>t</sub> − eₙ·v<sub>n</sub>: the normal part of its velocity is reversed and multiplied by the coefficient of restitution eₙ, the tangential part is multiplied by eₜ (friction). The page follows it in a straight line (gravity and the other shots neglected) to the next facet it meets, which receives a dent of area a₀·(v<sub>n</sub>′/v₀) (or (v<sub>n</sub>′/v₀)² with the cos² law): slower and more oblique, so smaller. Then a 2nd rebound if chosen. Shots that leave the structure are lost. One ray is traced every 2 pixels of the shot map.</span></li>
+    <li><span class="t">Rebounds (option)</span><span class="val" id="c7">–</span><span class="f">After an impact on a facet of normal n, the shot leaves with v′ = eₜ·v<sub>t</sub> − eₙ·v<sub>n</sub>: the normal part of its velocity is reversed and multiplied by the coefficient of restitution eₙ, the tangential part is multiplied by eₜ (friction). The page follows it in a straight line (gravity and the other shots neglected) to the next facet it meets, which receives a dent of area a₀·(v<sub>n</sub>′/v₀) (or (v<sub>n</sub>′/v₀)² with the cos² law): slower and more oblique, so smaller. Then a 2nd rebound if chosen. Shots that leave the structure are lost. One ray is traced every 2 pixels of the shot map. The colour modes “rebounds: …” map the surfaces impacted by shots that had already impacted another surface: after their 1st rebound (λ<sub>R1</sub>), after their 2nd rebound (λ<sub>R2</sub>), or either (λ<sub>R</sub> = λ<sub>R1</sub> + λ<sub>R2</sub>); either as the coverage they alone produce, τ<sub>R</sub> = 1 − e<sup>−λ<sub>R</sub></sup>, or as their share λ<sub>R</sub>/λ of all the impacts on the facet.</span></li>
   <li><span class="t">Coverage above 100 % (NF L 06-832)</span><span class="val" id="c6">–</span><span class="f">Base time t<sub>b</sub>: the time for 98 % of the peened face to be dented, with the raster plan repeated if needed. Full coverage, 100 %, is 1.25·t<sub>b</sub> (an option sets it to t<sub>b</sub>). The readout is the dented area of the face up to t<sub>b</sub>, goes from 98 % to 100 % between t<sub>b</sub> and 1.25·t<sub>b</sub>, and is 100·t / (1.25·t<sub>b</sub>) above. For one facet (colour, min / max) the same rule is applied to its own dose: base at λ = ln 50 = 3.91. The whole surface and the reachable surface never reach 98 % (hidden areas), so for them only the dented area is given.</span></li>
   <li><span class="t">Not modelled</span><span class="val">–</span><span class="f">Rebounds when the option is off, more than 2 rebounds, the spread of the restitution (here one value for all impacts), shots stuck in the structure, the spread of the shot sizes, and the interaction between the shots.</span></li>
   </ol>
@@ -437,7 +440,7 @@ function addRebounds(v,id,su,sv,cnt){ const a=v.a, N=MESH.N, A=MESH.A, nt=MESH.n
     for(let b=1;b<=maxB;b++){ const n=[N[3*tPrev],N[3*tPrev+1],N[3*tPrev+2]]; w=bounce(w,n); const sp=Math.hypot(w[0],w[1],w[2]); if(sp<1e-3) break;
       const dn=[w[0]/sp,w[1]/sp,w[2]/sp], o2=[o[0]+n[0]*1e-3,o[1]+n[1]*1e-3,o[2]+n[2]*1e-3], hit=traceRay(o2,dn,tPrev); if(!hit) break;
       const t2=hit[0], vn=-(w[0]*N[3*t2]+w[1]*N[3*t2+1]+w[2]*N[3*t2+2]); if(vn<=0) break; if(b===1) n1++; else n2++;
-      const wgt=st*st*h*h*M.a0*Math.pow(vn,pw)/A[t2], key=t1*nt+t2; let e=map.get(key);
+      const wgt=st*st*h*h*M.a0*Math.pow(vn,pw)/A[t2], key=(t1*nt+t2)*2+(b-1); let e=map.get(key);
       if(e===undefined){ e=eT.length; map.set(key,e); eT.push(t2); eS.push(t1); eW.push(0); eK.push(b); } eW[e]+=wgt;
       o=[o2[0]+dn[0]*hit[1],o2[1]+dn[1]*hit[1],o2[2]+dn[2]*hit[1]]; tPrev=t2; } } }
   const n0=v.tri.length, m=eT.length, idx=new Int32Array(n0+m), Uq=[], tri=new Int32Array(n0+m), U=new Float32Array(n0+m), Q=new Float32Array(n0+m), W=new Float32Array(n0+m), kind=new Uint8Array(n0+m);
@@ -479,7 +482,7 @@ function lowerBound(arr,v){ let lo=0,hi=arr.length; while(lo<hi){ const m=(lo+hi
 
 /* ---------- state ---------- */
 const S={lam:null, line:0, s:0, playing:false, pts:[], reach:null, done:false};
-function baseTime(){ const keep=S.lam; S.lam=new Float32Array(MESH.nt); for(const L of M.lines) deposit(L,L.u0,L.u0+L.sg*L.len); const lam=S.lam; S.lam=keep;
+function baseTime(){ const keep=S.lam, keepR=S.lamR, k1=S.lamR1, k2=S.lamR2; S.lamR=null; S.lam=new Float32Array(MESH.nt); for(const L of M.lines) deposit(L,L.u0,L.u0+L.sg*L.len); const lam=S.lam; S.lam=keep; S.lamR=keepR; S.lamR1=k1; S.lamR2=k2;
   const A=MESH.A, top=MESH.top; let aT=0; for(let t=0;t<MESH.nt;t++) if(top[t]) aT+=A[t];
   const cov=s=>{ let c=0; for(let t=0;t<MESH.nt;t++) if(top[t]) c+=A[t]*(1-Math.exp(-s*lam[t])); return c/aT; };
   M.tb=Infinity; M.sb=Infinity; if(!aT||!M.Ttot||cov(1e4)<0.98) return;
@@ -487,13 +490,13 @@ function baseTime(){ const keep=S.lam; S.lam=new Float32Array(MESH.nt); for(cons
   M.sb=hi; M.tb=hi*M.Ttot; }   // M.sb: number of complete treatments (plans) to reach 98 % on the peened face
 function nowTime(){ return S.line<M.lines.length?M.lines[S.line].t0+S.s/P.V:M.Ttot; }
 function faceNF(area,t){ return isFinite(M.tb)?nfCov(t/M.tb,area):area; }
-function resetState(){ S.lam=new Float32Array(MESH.nt); S.line=0; S.s=0; S.playing=false; S.pts=[{n:0,top:0,reach:0,all:0,nf:0}]; S.done=M.lines.length===0; S.dirtyAll=true; }
+function resetState(){ S.lam=new Float32Array(MESH.nt); S.lamR=new Float32Array(MESH.nt); S.lamR1=new Float32Array(MESH.nt); S.lamR2=new Float32Array(MESH.nt); S.line=0; S.s=0; S.playing=false; S.pts=[{n:0,top:0,reach:0,all:0,nf:0}]; S.done=M.lines.length===0; S.dirtyAll=true; }
 function deposit(L,u0,u1){ // nozzle(s) move along line L from u0 to u1 (path coordinate)
   const k1=M.Nd/P.V;
   for(let k=0;k<M.nn;k++){ const v=VIS[L.dir+","+k]; if(!v) continue; const sq=M.sq, su=M.su[k], lo=lowerBound(v.Q,L.c-4*sq), hi=lowerBound(v.Q,L.c+4*sq);
     const gN=1/(Math.sqrt(2*Math.PI)*sq);
     for(let m=lo;m<hi;m++){ const dq=v.Q[m]-L.c, g=gN*Math.exp(-dq*dq/(2*sq*sq)); const F1=Phi(L.sg*(u1-v.U[m])/su), F0=Phi(L.sg*(u0-v.U[m])/su);
-      const d=v.W[m]*k1*g*(F1-F0); if(d>0) S.lam[v.tri[m]]+=d; } }
+      const d=v.W[m]*k1*g*(F1-F0); if(d>0){ S.lam[v.tri[m]]+=d; if(S.lamR&&v.kind[m]){ S.lamR[v.tri[m]]+=d; (v.kind[m]===1?S.lamR1:S.lamR2)[v.tri[m]]+=d; } } } }
 }
 function advance(dist){ // move the nozzle along the path by dist (mm)
   while(dist>0&&S.line<M.lines.length){ const L=M.lines[S.line], left=L.len-S.s, d=Math.min(dist,left), ua=L.u0+L.sg*S.s, ub=L.u0+L.sg*(S.s+d);
@@ -508,12 +511,12 @@ function runAll(){ while(S.line<M.lines.length) finishLine(); }
 /* ---------- statistics ---------- */
 const DB=1; // depth bin (mm)
 function stats(){ const nt=MESH.nt, A=MESH.A, C=MESH.C, Z=MESH.Z, lam=S.lam, R=S.reach;
-  let aAll=0,cAll=0,aR=0,cR=0,aD=0,aT=0,cT=0,tmin=1,tmax=0,a98=0,lmin=Infinity,lmax=0; const nb=Math.ceil(Z/DB)+1, bA=new Float64Array(nb), bC=new Float64Array(nb), bR=new Float64Array(nb), bRC=new Float64Array(nb);
+  let aAll=0,cAll=0,aR=0,cR=0,aD=0,aRb=0,cRb=0,aR1=0,cR1=0,aR2=0,cR2=0,aT=0,cT=0,tmin=1,tmax=0,a98=0,lmin=Infinity,lmax=0; const nb=Math.ceil(Z/DB)+1, bA=new Float64Array(nb), bC=new Float64Array(nb), bR=new Float64Array(nb), bRC=new Float64Array(nb);
   for(let t=0;t<nt;t++){ const a=A[t], tau=1-Math.exp(-lam[t]); aAll+=a; cAll+=a*tau; if(tau>=0.98) a98+=a;
-    const b=Math.min(nb-1,Math.floor((Z-C[3*t+2])/DB)); bA[b]+=a; bC[b]+=a*tau; if(R[t]===1) aD+=a; if(R[t]){ aR+=a; cR+=a*tau; bR[b]+=a; bRC[b]+=a*tau; }
+    const b=Math.min(nb-1,Math.floor((Z-C[3*t+2])/DB)); bA[b]+=a; bC[b]+=a*tau; if(S.lamR&&S.lamR[t]>1e-9){ aRb+=a; cRb+=a*(1-Math.exp(-S.lamR[t])); if(S.lamR1[t]>1e-9){ aR1+=a; cR1+=a*(1-Math.exp(-S.lamR1[t])); } if(S.lamR2[t]>1e-9){ aR2+=a; cR2+=a*(1-Math.exp(-S.lamR2[t])); } } if(R[t]===1) aD+=a; if(R[t]){ aR+=a; cR+=a*tau; bR[b]+=a; bRC[b]+=a*tau; }
     if(MESH.top[t]){ aT+=a; cT+=a*tau; if(tau<tmin)tmin=tau; if(tau>tmax)tmax=tau; if(lam[t]<lmin)lmin=lam[t]; if(lam[t]>lmax)lmax=lam[t]; } }
   const bins=[]; for(let b=0;b<nb;b++) if(bA[b]>0) bins.push({d:(b+.5)*DB, cov:100*bC[b]/bA[b], reach:100*bR[b]/bA[b], covR:bR[b]>0?100*bRC[b]/bR[b]:null});
-  return {all:100*cAll/aAll, reachShare:100*aR/aAll, directShare:100*aD/aAll, reachCov:aR?100*cR/aR:0, top:aT?100*cT/aT:0, tmin:100*tmin, tmax:100*tmax, lmin:isFinite(lmin)?lmin:0, lmax, s98:100*a98/aAll, bins}; }
+  return {all:100*cAll/aAll, reachShare:100*aR/aAll, directShare:100*aD/aAll, rbShare:100*aRb/aAll, rbCovOn:aRb?100*cRb/aRb:0, rb1:100*aR1/aAll, rb1c:aR1?100*cR1/aR1:0, rb2:100*aR2/aAll, rb2c:aR2?100*cR2/aR2:0, reachCov:aR?100*cR/aR:0, top:aT?100*cT/aT:0, tmin:100*tmin, tmax:100*tmax, lmin:isFinite(lmin)?lmin:0, lmax, s98:100*a98/aAll, bins}; }
 function recordRaster(n){ const st=stats(); S.pts=S.pts.filter(p=>p.n!==n); S.pts.push({n,top:st.top,reach:st.reachCov,all:st.all,nf:faceNF(st.top,nowTime())}); }
 
 /* ---------- WebGL view ---------- */
@@ -548,10 +551,14 @@ function uploadMesh(){ if(!gl){ CAM.tx=MESH.W/2; CAM.ty=MESH.H/2; CAM.tz=MESH.Z/
   BUF.line=gl.createBuffer(); CAM.tx=MESH.W/2; CAM.ty=MESH.H/2; CAM.tz=MESH.Z/2; }
 const COLRE=[74,83,93], COLZERO=[225,229,234];
 let lamScale=1;
+/* rebound maps: impacts of shots that had already impacted another surface; suffix 1: after their 1st rebound, 2: after their 2nd rebound, none: both */
+const isRb=m=>/^rb(cov|share)/.test(m);
+function rbLam(t,m){ if(!S.lamR) return 0; return m.endsWith("1")?S.lamR1[t]:m.endsWith("2")?S.lamR2[t]:S.lamR[t]; }
 function facetCol(t,mode){ const lam=S.lam, R=S.reach, Z=MESH.Z;
   if(mode==="depth") return turbo(0.05+0.9*(1-(Z-MESH.C[3*t+2])/Z));
   if(!R[t]) return COLRE;
   if(mode==="reach") return R[t]===1?[90,170,120]:[232,160,60];
+  if(isRb(mode)){ const lr=rbLam(t,mode); if(lr<=1e-9) return COLZERO; const v=mode.startsWith("rbcov")?1-Math.exp(-lr):lr/Math.max(1e-12,lam[t]); return turbo(0.04+0.96*Math.min(1,v)); }
   if(mode==="nf"){ const v=locNF(lam[t])/200; return lam[t]<=1e-6?COLZERO:turbo(0.04+0.96*Math.min(1,v)); }
   const v=mode==="cov"?1-Math.exp(-lam[t]):lam[t]/lamScale; return v<=1e-6?COLZERO:turbo(0.04+0.96*v); }
 function recolor(){ if(!gl&&!SOFT) return; if(!BUF.colArr||BUF.colArr.length!==MESH.nt*9) BUF.colArr=new Uint8Array(MESH.nt*9); const nt=MESH.nt, c=BUF.colArr, lam=S.lam, R=S.reach, mode=document.getElementById("colorBy").value, Z=MESH.Z;
@@ -650,8 +657,8 @@ function drawGL(){ if(!MESH) return; glMsg(""); if(!gl){ if(SOFT) drawSoft(); re
     gl.enable(gl.DEPTH_TEST); }
 }
 
-function mirrorRamp(){ const r=document.getElementById("ramp"), r2=document.getElementById("ramp2"); if(!r2) return; r2.style.background=r.style.background; document.getElementById("ticks2").innerHTML=document.getElementById("ticks").innerHTML;
-  const sp=legendSpec(); document.getElementById("cutLegItems").innerHTML=sp.items.concat([["hatch","material in the plane of the cut"]]).map(it=>it[0]==="hatch"?`<span><i class="sw hatch"></i>${it[1]}</span>`:`<span><i class="sw" style="background:rgb(${it[0]})"></i>${it[1]}</span>`).join("");
+function mirrorRamp(){ const r=document.getElementById("ramp"), r2=document.getElementById("ramp2"); if(!r2) return; const sp=legendSpec(true);
+  r2.style.background=sp.ramp?"linear-gradient(90deg,"+[0,0.25,0.5,0.75,1].map(t=>`rgb(${sp.ramp(t)})`).join(",")+")":"none"; document.getElementById("ticks2").innerHTML=(sp.ticks||[]).map(t=>"<span>"+t+"</span>").join(""); document.getElementById("cutLegItems").innerHTML=sp.items.concat([["hatch","material in the plane of the cut"]]).map(it=>it[0]==="hatch"?`<span><i class="sw hatch"></i>${it[1]}</span>`:`<span><i class="sw" style="background:rgb(${it[0]})"></i>${it[1]}</span>`).join("");
   document.getElementById("cutRampBox").hidden=!sp.ramp; }
 /* ---------- sections (cuts) ---------- */
 const CUT={ax:"z",pos:{x:25,y:16,z:-5},clip:false,show:true,behind:true,last:0};
@@ -675,7 +682,7 @@ function slice(){ const V=MESH.V, T=MESH.T, nt=MESH.nt, nv=V.length/3, k=CUT.ax=
     loops.push(loop); }
   return {segs,fac,loops,ia,ib}; }
 const cutc=document.getElementById("cut"), cutx=cutc.getContext("2d");
-function drawCut(){ if(!MESH||!S.lam) return; const sl=slice(), mode=document.getElementById("colorBy").value, ZZ=MESH.Z;
+function drawCut(){ if(!MESH||!S.lam) return; const sl=slice(), mode=cutMode(), ZZ=MESH.Z;
   const U=CUT.ax==="x"?[0,MESH.H]:[0,MESH.W], Vr=CUT.ax==="z"?[0,MESH.H]:[-ZZ,0], toV=CUT.ax==="z"?(v=>v):(v=>v-ZZ);   // vertical: y for a z cut, z (0 on the face) for x and y cuts
   const DPR=Math.min(2,window.devicePixelRatio||1), w=Math.round(cutc.getBoundingClientRect().width)||560; let ml=44; const mb=34, mt=10, mr=10;
   const sc=Math.min((w-44-mr)/(U[1]-U[0]), 520/(Vr[1]-Vr[0])), h=Math.round(mt+mb+sc*(Vr[1]-Vr[0])); ml=Math.max(44,(w-sc*(U[1]-U[0]))/2);
@@ -698,6 +705,10 @@ function drawCut(){ if(!MESH||!S.lam) return; const sl=slice(), mode=document.ge
   for(let u=0;u<=U[1]+1e-9;u+=su) x.fillText(nf(u,0),X(u),h-mb+16); x.fillText(hn+" (mm)",(X(U[0])+X(U[1]))/2,h-4);
   x.textAlign="right"; for(let v=Math.ceil(Vr[0]/sv)*sv;v<=Vr[1]+1e-9;v+=sv) x.fillText(nf(v,0),ml-6,mt+(Vr[1]-v)*sc+4);
   x.save(); x.translate(ml-32,mt+(Vr[1]-Vr[0])*sc/2); x.rotate(-Math.PI/2); x.textAlign="center"; x.fillText(vn+" (mm)",0,0); x.restore();
+  { let Lt=0,Lr=0,Ld=0,Lrb=0,cT=0,cRb=0,L1=0,c1=0,L2=0,c2=0; for(let i=0;i<sl.fac.length;i++){ const t=sl.fac[i], len=Math.hypot(sl.segs[4*i+2]-sl.segs[4*i],sl.segs[4*i+3]-sl.segs[4*i+1]); Lt+=len; cT+=len*(1-Math.exp(-S.lam[t]));
+      if(S.reach[t]) Lr+=len; if(S.reach[t]===1) Ld+=len; const lr=S.lamR?S.lamR[t]:0; if(lr>1e-9){ Lrb+=len; cRb+=len*(1-Math.exp(-lr)); } if(S.lamR1&&S.lamR1[t]>1e-9){ L1+=len; c1+=len*(1-Math.exp(-S.lamR1[t])); } if(S.lamR2&&S.lamR2[t]>1e-9){ L2+=len; c2+=len*(1-Math.exp(-S.lamR2[t])); } }
+    document.getElementById("cutStats").innerHTML=Lt?`<b>On the outline of this cut</b> (${nf(Lt,0)} mm): mean coverage τ ${nf(100*cT/Lt,1)} %; reached by direct shots ${nf(100*Ld/Lt,1)} %`+(P.rb!=="0"?`, by rebounds only ${nf(100*(Lr-Ld)/Lt,1)} %. Impacted by shots that had already rebounded: <b>after their 1st rebound ${nf(100*L1/Lt,1)} %</b> of the outline (τ<sub>R1</sub> ${nf(L1?100*c1/L1:0,1)} % there)${P.rb==="2"?`, <b>after their 2nd rebound ${nf(100*L2/Lt,1)} %</b> (τ<sub>R2</sub> ${nf(L2?100*c2/L2:0,1)} %), either ${nf(100*Lrb/Lt,1)} %`:""}.`:"; rebounds off.")
+      :"The plane does not cut the structure."; }
   const nm=CUT.ax+" = "+nf(CUT.pos[CUT.ax],1)+" mm"; document.getElementById("cutInfo").textContent="Cut "+nm+": "+nf(sl.fac.length,0)+" facets cut, "+sl.loops.length+" contours.";
   EXP.set("cut",[hn+" (mm)",(vn==="z"?"z (mm, 0 = peened face)":"y (mm)"),"facet","reached (1 direct, 2 rebounds only)","impacts per point λ","coverage τ (%)","local coverage NF L 06-832 (%)"],rows); }
 /* normal view of everything behind the cut: orthographic projection along the normal of the plane, z-buffered facets, flat shading */
@@ -723,7 +734,7 @@ function setupMasks(){ const box=document.getElementById("masks"), faces=[["+x",
   setupMasks.sync=()=>{ const m=maskSet(); box.querySelectorAll("input[data-f]").forEach(e=>e.checked=m.has(e.dataset.f)); }; }
 function facetText(t){ const l=S.lam[t], r=S.reach[t], d=MESH.Z-MESH.C[3*t+2];
   if(!r) return `never reached${P.rb!=="0"?" (neither direct shots nor rebounds)":" by a direct shot"}, coverage 0 %; facet ${t}, ${nf(d,1)} mm below the peened face`;
-  return `coverage τ <b>${nf(100*(1-Math.exp(-l)),1)} %</b>, local coverage (NF L 06-832) ${fmtNF(locNF(l))}, λ = ${nf(l,3)} impacts per point, reached by ${r===1?"direct shots":"rebounds only"}; facet ${t}, ${nf(d,1)} mm below the peened face`; }
+  return `coverage τ <b>${nf(100*(1-Math.exp(-l)),1)} %</b>, local coverage (NF L 06-832) ${fmtNF(locNF(l))}, λ = ${nf(l,3)} impacts per point, reached by ${r===1?"direct shots":"rebounds only"}${P.rb!=="0"&&S.lamR?`; after a 1st rebound: λ<sub>R1</sub> = ${nf(S.lamR1[t],3)} (${l>0?nf(100*S.lamR1[t]/l,0):0} % of the impacts, τ<sub>R1</sub> ${nf(100*(1-Math.exp(-S.lamR1[t])),1)} %)`+(P.rb==="2"?`, after a 2nd rebound: λ<sub>R2</sub> = ${nf(S.lamR2[t],3)} (${l>0?nf(100*S.lamR2[t]/l,0):0} %, τ<sub>R2</sub> ${nf(100*(1-Math.exp(-S.lamR2[t])),1)} %)`:""):""}; facet ${t}, ${nf(d,1)} mm below the peened face`; }
 function cutHover(e){ const o=document.getElementById("cutHover"), v=CUT.view; if(!v||!CUT.sl) return; const rc=cutc.getBoundingClientRect(), mx=e.clientX-rc.left, my=e.clientY-rc.top;
   const u=v.U[0]+(mx-v.ml)/v.sc, w=v.Vr[1]-(my-v.mt)/v.sc; if(u<v.U[0]-0.5||u>v.U[1]+0.5||w<v.Vr[0]-0.5||w>v.Vr[1]+0.5){ o.innerHTML="Hover over the section to read the coverage."; return; }
   const hn=CUT.ax==="x"?"y":"x", vn=CUT.ax==="z"?"y":"z", pos=`${hn} = ${nf(u,2)} mm, ${vn} = ${nf(w,2)} mm`;
@@ -737,13 +748,14 @@ function cutHover(e){ const o=document.getElementById("cutHover"), v=CUT.view; i
   if(CUT.idb){ const q=Math.floor(my*v.DPR)*CUT.W+Math.floor(mx*v.DPR), t=CUT.idb[q]; if(t>=0){ o.innerHTML=`${pos} · surface ${nf(CUT.zb[q],2)} mm behind the plane: ${facetText(t)}`; return; } }
   o.innerHTML=`${pos} · no surface (the view goes through the structure)`; }
 function setupCut(){ cutc.addEventListener("mousemove",cutHover); cutc.addEventListener("mouseleave",()=>{ document.getElementById("cutHover").innerHTML="Hover over the section to read the coverage."; });
-  EXP.legend("cut",(x,y,W)=>paintLegend(x,y,W,[["hatch","material in the plane of the cut"]])); EXP.legend("gl",(x,y,W)=>paintLegend(x,y,W)); const sel=document.getElementById("cutAx"), rg=document.getElementById("cutRg"), num=document.getElementById("cutNum");
+  EXP.legend("cut",(x,y,W)=>paintLegend(x,y,W,[["hatch","material in the plane of the cut"]],true)); EXP.legend("gl",(x,y,W)=>paintLegend(x,y,W)); const sel=document.getElementById("cutAx"), rg=document.getElementById("cutRg"), num=document.getElementById("cutNum");
   const sync=()=>{ const [lo,hi]=cutLimits(); rg.min=num.min=lo; rg.max=num.max=hi; const v=Math.max(lo,Math.min(hi,CUT.pos[CUT.ax])); CUT.pos[CUT.ax]=v; rg.value=num.value=v; };
   const upd=()=>{ sync(); drawCut(); S.redraw=true; };
   sel.addEventListener("change",()=>{ CUT.ax=sel.value; upd(); });
   rg.addEventListener("input",()=>{ CUT.pos[CUT.ax]=+rg.value; num.value=rg.value; drawCut(); S.redraw=true; });
   num.addEventListener("change",()=>{ let v=+num.value; if(!isFinite(v)) v=CUT.pos[CUT.ax]; CUT.pos[CUT.ax]=v; upd(); });
   document.getElementById("cutClip").addEventListener("change",e=>{ CUT.clip=e.target.checked; S.redraw=true; });
+  document.getElementById("cutMode").addEventListener("change",()=>{ mirrorRamp(); drawCut(); });
   document.getElementById("cutBehind").addEventListener("change",e=>{ CUT.behind=e.target.checked; drawCut(); });
   document.getElementById("cutShow").addEventListener("change",e=>{ CUT.show=e.target.checked; S.redraw=true; });
   CUT.sync=sync; }
@@ -791,6 +803,8 @@ function drawRasters(){ const svg=document.getElementById("rasterChart"); svg.in
 
 /* ---------- readouts ---------- */
 function updateReads(){ const st=stats();
+  document.getElementById("rRbS").innerHTML=P.rb==="0"?"no rebounds":"after a 1st rebound: "+nf(st.rb1,1)+" % of the area (τ<sub>R1</sub> "+nf(st.rb1c,1)+" % there)"+(P.rb==="2"?"<br>after a 2nd rebound: "+nf(st.rb2,1)+" % (τ<sub>R2</sub> "+nf(st.rb2c,1)+" %)<br>either: "+nf(st.rbShare,1)+" %":"");
+
   const done=S.pts.filter(p=>p.n>0).length;
   document.getElementById("rN").textContent=done+" / "+M.plan.length;
   const t=nowTime(); document.getElementById("rT").textContent=nf(t,1)+" s";
@@ -854,13 +868,15 @@ document.getElementById("landSel").addEventListener("change",drawLand);
 const views={vIso:[-0.65,0.55],vTop:[-Math.PI/2,1.5],vFront:[-Math.PI/2,0.02],vSide:[0,0.02]};
 for(const k in views) document.getElementById(k).addEventListener("click",()=>{ CAM.yaw=views[k][0]; CAM.pitch=views[k][1]; CAM.dist=1; S.redraw=true; });
 /* legend of the colours, painted into exported PNG images (3D view and section) */
-function legendSpec(){ const mode=document.getElementById("colorBy").value, sel=document.getElementById("colorBy");
-  const title=sel.options[sel.selectedIndex].text, ticks=[...document.getElementById("ticks").children].map(e=>e.textContent);
+function cutMode(){ const m=document.getElementById("cutMode"); return !m||m.value==="same"?document.getElementById("colorBy").value:m.value; }
+function legendSpec(cut){ const own=cut&&document.getElementById("cutMode")&&document.getElementById("cutMode").value!=="same", mode=cut?cutMode():document.getElementById("colorBy").value, sel=document.getElementById(own?"cutMode":"colorBy");
+  const title=sel.options[sel.selectedIndex].text, ticks=own?["0 %","25 %","50 %","75 %","100 %"]:[...document.getElementById("ticks").children].map(e=>e.textContent);
   const items=[[COLRE,"never reached by a direct shot"+(P.rb!=="0"?" or a rebound":"")],[COLZERO,"reachable, not dented yet"]];
   if(mode==="reach") return {title, ramp:null, items:[[[90,170,120],"reached by direct shots"]].concat(P.rb!=="0"?[[[232,160,60],"reached by rebounds only"]]:[]).concat([[COLRE,"never reached"]])};
   if(mode==="depth") return {title, ramp:t=>turbo(0.95-0.9*t), ticks, items:[]};
+  if(isRb(mode)) return {title, ramp:t=>turbo(0.04+0.96*t), ticks, items:[[COLRE,"never reached"],[COLZERO,mode.endsWith("1")?"no impact after a 1st rebound":mode.endsWith("2")?"no impact after a 2nd rebound":"no impact from a shot that had already rebounded"]]};
   return {title, ramp:t=>turbo(0.04+0.96*t), ticks, items}; }
-function paintLegend(x,y0,W,extra){ const k=Math.max(1,W/700), sp=legendSpec(), pad=10*k, rh=12*k, fs=12*k; let h=pad+fs+6*k+(sp.ramp?rh+fs+8*k:0);
+function paintLegend(x,y0,W,extra,cut){ const k=Math.max(1,W/700), sp=legendSpec(cut), pad=10*k, rh=12*k, fs=12*k; let h=pad+fs+6*k+(sp.ramp?rh+fs+8*k:0);
   const items=sp.items.concat(extra||[]); const rows=Math.ceil(items.length/2); h+=rows*(fs+8*k)+pad; if(!x) return h;
   x.save(); x.font=`${fs}px sans-serif`; x.fillStyle=css("--fg")||"#222"; x.textBaseline="top"; let y=y0+pad; x.fillText("Colour: "+sp.title,pad,y); y+=fs+6*k;
   if(sp.ramp){ const w=W-2*pad, g=x.createLinearGradient(pad,0,pad+w,0); for(let i=0;i<=10;i++) g.addColorStop(i/10,`rgb(${sp.ramp(i/10)})`); x.fillStyle=g; x.fillRect(pad,y,w,rh); y+=rh+4*k;
@@ -873,9 +889,12 @@ function paintLegend(x,y0,W,extra){ const k=Math.max(1,W/700), sp=legendSpec(), 
 function updateRamp(){ const mode=document.getElementById("colorBy").value, r=document.getElementById("ramp"), tk=document.getElementById("ticks");
   r.style.background="linear-gradient(90deg,"+[0,0.25,0.5,0.75,1].map(t=>{ const c=mode==="depth"?turbo(0.95-0.9*t):turbo(0.04+0.96*t); return `rgb(${c})`; }).join(",")+")";
   setTimeout(mirrorRamp,0);
-  tk.innerHTML=mode==="nf"?["0 %","50 %","100 %","150 %","≥ 200 %"].map(s=>"<span>"+s+"</span>").join(""):mode==="cov"?["0 %","25 %","50 %","75 %","100 %"].map(s=>"<span>"+s+"</span>").join(""):mode==="lam"?[0,0.25,0.5,0.75,1].map(t=>"<span>"+nf(t*lamScale,2)+"</span>").join(""):mode==="depth"?[0,0.25,0.5,0.75,1].map(t=>"<span>"+nf(t*(MESH?MESH.Z:0),0)+" mm</span>").join(""):(P.rb==="0"?"<span>green: reached by direct shots</span>":"<span>green: reached by direct shots</span><span>orange: by rebounds only</span>"); }
+  tk.innerHTML=isRb(mode)?["0 %","25 %","50 %","75 %","100 %"].map(s=>"<span>"+s+"</span>").join(""):mode==="nf"?["0 %","50 %","100 %","150 %","≥ 200 %"].map(s=>"<span>"+s+"</span>").join(""):mode==="cov"?["0 %","25 %","50 %","75 %","100 %"].map(s=>"<span>"+s+"</span>").join(""):mode==="lam"?[0,0.25,0.5,0.75,1].map(t=>"<span>"+nf(t*lamScale,2)+"</span>").join(""):mode==="depth"?[0,0.25,0.5,0.75,1].map(t=>"<span>"+nf(t*(MESH?MESH.Z:0),0)+" mm</span>").join(""):(P.rb==="0"?"<span>green: reached by direct shots</span>":"<span>green: reached by direct shots</span><span>orange: by rebounds only</span>"); }
 const box=document.getElementById("params"); const HARD=new Set(["nn","th","th2","psi","dlaw","face","res","rb","eN","eT","n0","n90","delta","dX","r","mdot","rho","D","V"]);
-function updOnly(){ for(const s of SPEC){ if(!s.only) continue; const off=!s.only(), row=document.getElementById("in-"+s.k).closest(".param"); row.style.opacity=off?.45:1; row.querySelectorAll("input").forEach(e=>e.disabled=off); row.title=off?"Used only with 2 nozzles":""; } }
+function rbModes(){ const sel=document.getElementById("colorBy"); for(const o of sel.options) if(isRb(o.value)) o.disabled=P.rb==="0"||(o.value.endsWith("2")&&P.rb!=="2");
+  const cm=document.getElementById("cutMode"); if(cm){ for(const o of cm.options) if(o.value!=="same") o.disabled=P.rb==="0"||(o.value.endsWith("2")&&P.rb!=="2"); if(cm.value!=="same"&&(P.rb==="0"||(cm.value.endsWith("2")&&P.rb!=="2"))){ cm.value="same"; setTimeout(()=>{ mirrorRamp(); drawCut(); },0); } }
+  if(isRb(sel.value)&&(P.rb==="0"||(sel.value.endsWith("2")&&P.rb!=="2"))){ sel.value="cov"; updateRamp(); recolor(); S.redraw=true; } }
+function updOnly(){ rbModes(); for(const s of SPEC){ if(!s.only) continue; const off=!s.only(), row=document.getElementById("in-"+s.k).closest(".param"); row.style.opacity=off?.45:1; row.querySelectorAll("input").forEach(e=>e.disabled=off); row.title=off?"Used only with 2 nozzles":""; } }
 var rt=null; function changed(){ updOnly(); clearTimeout(rt); rt=setTimeout(()=>{ rt=null; recompute(); },250); }
 for(const s of SPEC){ const d=document.createElement("div"); d.className="param";
   if(s.sel){ d.innerHTML=`<div class="row"><label for="in-${s.k}">${s.lab}</label></div><select id="in-${s.k}">${s.sel.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join("")}</select>`; box.appendChild(d);
@@ -898,8 +917,8 @@ try{ initGL(); }catch(err){ console.error(err); useSoft("WebGL setup failed: "+e
 updateRamp(); updOnly(); setupCut(); setupMasks(); mirrorRamp();
 if(window.ResizeObserver) new ResizeObserver(()=>{ S.redraw=true; }).observe(glc);
 EXP.init("lattice-coverage",[{id:"gl"},{id:"depthChart",csv:true},{id:"land"},{id:"rasterChart",csv:true},{id:"cut",csv:true,tip:"Download the segments of the cut with the coverage of the facets"}]);
-EXP.grid("facets",()=>{ const m=MESH, rows=[]; for(let t=0;t<m.nt;t++){ const l=S.lam[t]; rows.push([t,+m.C[3*t].toFixed(4),+m.C[3*t+1].toFixed(4),+(m.C[3*t+2]-m.Z).toFixed(4),+m.N[3*t].toFixed(4),+m.N[3*t+1].toFixed(4),+m.N[3*t+2].toFixed(4),+m.A[t].toPrecision(5),+(m.Z-m.C[3*t+2]).toFixed(4),S.reach[t],+l.toPrecision(5),+(100*(1-Math.exp(-l))).toFixed(3),+locNF(l).toFixed(3)]); }
-  return {cols:["facet","x (mm)","y (mm)","z (mm, 0 = peened face)","nx","ny","nz","area (mm²)","depth (mm)","reached (1 direct, 2 rebounds only)","impacts per point λ","coverage τ (%)","local coverage NF L 06-832 (%)"],rows}; });
+EXP.grid("facets",()=>{ const m=MESH, rows=[]; for(let t=0;t<m.nt;t++){ const l=S.lam[t]; rows.push([t,+m.C[3*t].toFixed(4),+m.C[3*t+1].toFixed(4),+(m.C[3*t+2]-m.Z).toFixed(4),+m.N[3*t].toFixed(4),+m.N[3*t+1].toFixed(4),+m.N[3*t+2].toFixed(4),+m.A[t].toPrecision(5),+(m.Z-m.C[3*t+2]).toFixed(4),S.reach[t],+l.toPrecision(5),+(100*(1-Math.exp(-l))).toFixed(3),+locNF(l).toFixed(3),S.lamR?+S.lamR1[t].toPrecision(5):0,S.lamR?+S.lamR2[t].toPrecision(5):0]); }
+  return {cols:["facet","x (mm)","y (mm)","z (mm, 0 = peened face)","nx","ny","nz","area (mm²)","depth (mm)","reached (1 direct, 2 rebounds only)","impacts per point λ","coverage τ (%)","local coverage NF L 06-832 (%)","impacts per point after a 1st rebound λR1","impacts per point after a 2nd rebound λR2"],rows}; });
 { const bar=document.querySelector("#gl + .expbar"); if(bar){ const b=document.createElement("button"); b.type="button"; b.textContent="CSV (every facet)"; b.title="Download the position, normal, area, λ and coverage of every facet (large file)"; b.addEventListener("click",()=>EXP.csv("facets")); bar.appendChild(b); } }
 function loadScript(src){ return new Promise((ok,ko)=>{ const e=document.createElement("script"); e.src=src; e.onload=ok; e.onerror=()=>ko(new Error("could not load "+src)); document.head.appendChild(e); }); }
 function gunzip(blob){ const viaPako=()=>(window.pako?Promise.resolve():loadScript("https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js")).then(()=>blob.arrayBuffer()).then(ab=>window.pako.ungzip(new Uint8Array(ab)).buffer);
